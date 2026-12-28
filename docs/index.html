@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Automatic Street Light Detection — Interactive Simulation</title>
+  <style>
+    :root {
+      --bg: #080e1c;
+      --panel: #10192d;
+      --panel-2: #15213a;
+      --border: #233352;
+      --text: #e8f0fc;
+      --muted: #8ea3c6;
+      --cyan: #38bdf8;
+      --green: #4ade80;
+      --amber: #fbbf24;
+      --orange: #f97316;
+      --red: #f87171;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top, #12203b 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 18px 40px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .title h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      letter-spacing: -0.02em;
+    }
+    .title p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    .badge-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      font-size: 0.75rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      font-weight: 600;
+    }
+    .badge.green {
+      background: rgba(74, 222, 128, 0.12);
+      color: var(--green);
+      border-color: rgba(74, 222, 128, 0.32);
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .kpi .lbl {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .kpi .val {
+      font-size: 1.32rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .kpi .sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .stage-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 14px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.38);
+    }
+    .canvas-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: #0b1325;
+      border-bottom: 1px solid var(--border);
+    }
+    .mode-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      transition: all 0.14s ease;
+    }
+    button:hover { border-color: var(--cyan); }
+    button.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--cyan);
+      color: #e0f2fe;
+    }
+    button.ai-active {
+      background: rgba(74, 222, 128, 0.2);
+      border-color: var(--green);
+      color: #dcfce7;
+    }
+    button.fault-btn.bad {
+      background: rgba(248, 113, 113, 0.2);
+      border-color: var(--red);
+      color: #fee2e2;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      cursor: pointer;
+    }
+    .hint {
+      font-size: 0.75rem;
+      color: var(--muted);
+      padding: 7px 14px;
+      background: #0b1325;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 880px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 0.96rem;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .ctrl-row {
+      display: grid;
+      grid-template-columns: 130px 1fr 64px;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 11px;
+      font-size: 0.83rem;
+    }
+    .ctrl-row label { color: var(--muted); font-weight: 500; }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      text-align: right;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .pole-fault-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin-top: 10px;
+    }
+    .prob-row {
+      display: grid;
+      grid-template-columns: 62px 1fr 48px;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.8rem;
+    }
+    .bar-bg {
+      height: 11px;
+      background: #1b2844;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.16s ease;
+    }
+    .feat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .feat-chip {
+      background: #0c1427;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 0.72rem;
+    }
+    .feat-chip span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.67rem;
+    }
+    .feat-chip strong {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--cyan);
+      font-size: 0.78rem;
+    }
+    .bench-strip {
+      margin-top: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .bench-strip h2 { margin: 0 0 10px; font-size: 0.94rem; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    th, td {
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid rgba(35, 51, 82, 0.7);
+    }
+    th { color: var(--muted); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    tr.highlight td { color: var(--green); font-weight: 600; background: rgba(74, 222, 128, 0.06); }
+    footer {
+      text-align: center;
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+    footer a { color: var(--cyan); text-decoration: none; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title">
+      <h1>AI Automatic Street Light Detection &amp; Smart Control</h1>
+      <p>100% Software Simulation — Trained 3-Layer MLP Neural Network (9 &rarr; 24 &rarr; 16 &rarr; 4) + CV Lamp &amp; Fault Detection</p>
+    </div>
+    <div class="badge-row">
+      <span class="badge green" id="badgeModel">MLP Weights Loaded</span>
+      <span class="badge">Pure Browser JS + Canvas</span>
+      <span class="badge">Zero Hardware Needed</span>
+    </div>
+  </header>
+
+  <section class="kpis">
+    <div class="kpi">
+      <div class="lbl">Corridor Power</div>
+      <div class="val" id="kpiPower" style="color:var(--green)">0 W</div>
+      <div class="sub">Max 720 W (6 &times; 120 W LED)</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Instant Savings vs ON</div>
+      <div class="val" id="kpiSave" style="color:var(--cyan)">0%</div>
+      <div class="sub" id="kpiSaveSub">Adaptive dimming active</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Ambient Lux</div>
+      <div class="val" id="kpiLux" style="color:var(--amber)">0.0 lx</div>
+      <div class="sub" id="kpiWeatherLabel">Weather: CLEAR</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Detected Traffic</div>
+      <div class="val" id="kpiTraffic" style="color:var(--text)">0 V / 0 P</div>
+      <div class="sub">Vehicles &amp; Pedestrians</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">CV Fault Alerts</div>
+      <div class="val" id="kpiFaults" style="color:var(--green)">0</div>
+      <div class="sub" id="kpiFaultSub">All poles nominal</div>
+    </div>
+  </section>
+
+  <section class="stage-card">
+    <div class="canvas-bar">
+      <div class="mode-pills" id="modePills">
+        <button data-mode="ai_mlp" class="ai-active">AI Adaptive (MLP)</button>
+        <button data-mode="ldr_rule">Rule-Based LDR</button>
+        <button data-mode="timer">Fixed Timer (18–06)</button>
+        <button data-mode="always_on">Always ON</button>
+      </div>
+      <div class="mode-pills">
+        <button id="btnPlayPause" class="active">Pause</button>
+        <button id="btnOverlay" class="active">CV Overlay: ON</button>
+        <button id="btnSpeed">Speed: 1&times;</button>
+      </div>
+    </div>
+    <canvas id="scene" width="960" height="360"></canvas>
+    <div class="hint">
+      <span>Tip: <strong>Click any street light pole</strong> on the canvas to inject/cycle faults (<code>HEALTHY &rarr; BULB_OUT &rarr; LOW_OUTPUT &rarr; STUCK_ON</code>) and watch neighbor compensation!</span>
+      <span id="clockReadout" class="mono">22:15 | CLEAR</span>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="panel">
+      <h2>Environment &amp; Fault Injection Controls</h2>
+
+      <div class="ctrl-row">
+        <label for="hourSlider">Time of Day</label>
+        <input type="range" id="hourSlider" min="0" max="24" step="0.05" value="22.15" />
+        <span class="mono" id="hourVal">22:09</span>
+      </div>
+
+      <div class="ctrl-row">
+        <label for="trafficSlider">Traffic Flow</label>
+        <input type="range" id="trafficSlider" min="0" max="1" step="0.05" value="0.55" />
+        <span class="mono" id="trafficVal">55%</span>
+      </div>
+
+      <div class="btn-group" style="margin-bottom:10px;">
+        <button data-weather="clear" class="active">Clear</button>
+        <button data-weather="cloudy">Cloudy</button>
+        <button data-weather="rain">Rain</button>
+        <button data-weather="fog">Fog</button>
+        <button id="btnPed" class="active" style="margin-left:auto;">Pedestrians: ON</button>
+      </div>
+
+      <div class="btn-group">
+        <button data-preset="12.5">Noon (12:30)</button>
+        <button data-preset="18.4">Dusk (18:24)</button>
+        <button data-preset="22.5">Night (22:30)</button>
+        <button data-preset="2.5">Late Night (02:30)</button>
+        <button data-preset="5.8">Dawn (05:48)</button>
+        <button id="btnAutoTime">Auto Clock: OFF</button>
+      </div>
+
+      <div style="margin-top:14px; font-size:0.78rem; color:var(--muted); display:flex; justify-content:space-between; align-items:center;">
+        <span>Simulated Fault Injection (per pole):</span>
+        <button id="btnClearFaults" style="padding:3px 9px; font-size:0.72rem;">Reset All</button>
+      </div>
+      <div class="pole-fault-grid" id="poleButtons"></div>
+    </div>
+
+    <div class="panel">
+      <h2>
+        <span>Live Neural Network Inspector</span>
+        <select id="inspectSelect" style="background:var(--panel-2); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:3px 8px; font-size:0.78rem;">
+          <option value="0">Inspect Pole 1</option>
+          <option value="1">Inspect Pole 2</option>
+          <option value="2" selected>Inspect Pole 3</option>
+          <option value="3">Inspect Pole 4</option>
+          <option value="4">Inspect Pole 5</option>
+          <option value="5">Inspect Pole 6</option>
+        </select>
+      </h2>
+
+      <div id="probBars"></div>
+      <div style="margin-top:10px; font-size:0.78rem; color:var(--muted); display:flex; justify-content:space-between;">
+        <span>CV Visual Output vs Commanded</span>
+        <span class="mono" id="cvCompare">0% / 0%</span>
+      </div>
+      <div class="feat-grid" id="featGrid"></div>
+    </div>
+  </section>
+
+  <section class="bench-strip">
+    <h2>24-Hour Python Simulation Benchmark (6 Poles &times; 120 W, Mixed Weather + Fault Event)</h2>
+    <div style="overflow-x:auto;">
+      <table id="benchTable">
+        <thead>
+          <tr>
+            <th>Controller</th>
+            <th>Daily Energy (kWh)</th>
+            <th>Annual Cost (&#8377;)</th>
+            <th>Annual CO&#8322; (kg)</th>
+            <th>Safety Coverage</th>
+            <th>AI Energy Savings</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    Built by <strong>rohithvamshidcse</strong> &middot; Pure Python ML + Pillow CV + HTML5 Canvas Simulation &middot;
+    <a href="https://github.com/rohithvamshidcse/ai-auto-streetlight-simulation" target="_blank" rel="noopener">View Source on GitHub</a>
+  </footer>
+</div>
+
+<script>
+// Exported directly from Python (models/model_weights.json & results/benchmark_summary.json)
+const EMBEDDED_MODEL = /*__MODEL_START__*/{"architecture":[9,24,16,4],"feature_names":["ambient_lux_norm","time_sin","time_cos","weather_severity","vehicle_count_local","pedestrian_nearby","approaching_traffic","neighbor_light_level","neighbor_fault_flag"],"class_names":["OFF","DIM","MEDIUM","BRIGHT"],"scaler":{"means":[0.28898081246764934,0.012177385916147178,0.29154750505906435,0.32800900974560115,0.29112253403723254,0.2659071964434565,0.29541569060856204,0.513745467294052,0.16393442622950818],"stds":[0.33720791791713084,0.7764689430790582,0.5585228231681981,0.334922512807859,0.300406719280285,0.44181507367114303,0.2758730978431709,0.3610555211718075,0.37021605870938407]},"weights":[[[-0.5131635,-0.014665,0.42519,0.4452238,-0.0086361,-1.4126649,0.1324929,-0.1552028,-0.211304],[0.3437053,-0.0101571,0.2289185,1.7539678,-0.7145638,-0.7863045,-0.0101409,-0.0425656,0.4953416],[-0.7608929,-0.0745364,0.2578827,-1.5932637,-0.0585139,0.003023,-0.4426778,-0.1468482,0.0488602],[0.1889828,-0.0299579,-0.2798554,0.4083382,-2.2098916,-0.9615515,-0.0935118,0.0656737,0.2177154],[-0.3855802,-0.2376881,0.8235162,-0.4126695,-0.7045686,-1.0631799,-0.2650446,0.1802934,-0.3418568],[-0.093169,-0.041836,0.0161181,-1.1667873,0.0577245,-0.2967711,0.7045069,-0.0769952,1.3053648],[-0.5230696,-0.4313611,0.4514226,1.2903065,0.8050122,0.9713333,0.1186193,0.0703068,-1.0862835],[-0.7570658,0.146569,-0.3194746,0.1761467,0.7691017,0.0552634,0.4230592,0.1066199,1.0870805],[1.0494044,0.0505336,-0.2680687,-1.1876926,0.5630357,0.1125545,-0.3932548,-0.0424258,-0.1738918],[0.961387,-0.6111078,-1.5273025,-0.3655251,0.3088981,0.6027023,0.3263279,-0.1943221,0.250597],[0.4463529,0.2947302,0.0857452,-0.5467931,0.3312074,0.1466392,0.9636956,-0.0904833,0.6873302],[-0.1706972,0.6928151,-0.3627243,-0.576137,-0.1666232,-0.2098555,0.4436624,1.3520864,0.3704749],[-0.6948106,-0.1194333,0.255776,-0.2984933,0.1956294,-0.4813527,2.1360156,-0.7488713,-0.6064535],[1.4986554,0.1712476,-0.9587166,-0.6035009,-0.3571785,-0.0534878,-0.0077795,0.4483265,0.0540818],[1.5080425,0.2816983,0.1861675,-0.8625667,0.3303587,0.1672786,0.9823557,-0.842653,0.1620326],[-0.0307742,1.0918529,0.5432451,0.3633125,0.5856289,-1.0624836,0.1585074,0.5164448,0.7689673],[-0.613205,0.6557527,-0.2696245,0.2239383,0.4133275,0.5027235,0.3932893,-0.1493587,-0.9423694],[0.9949659,0.392,-0.4849393,-0.2240474,0.4138658,0.0714499,0.2958884,0.172656,0.2557348],[-0.1714035,1.2643939,0.3518582,0.0619063,0.2370388,1.4348691,0.1578037,0.1296331,-0.0581705],[-0.3703895,-0.3631225,0.3728018,-0.1475751,0.0151897,0.6155749,0.4958647,-0.7128417,0.570041],[-0.0591486,-0.3342518,0.1146969,-0.3274948,-0.9227392,0.9972728,0.7845888,0.3734608,0.5029149],[0.8703562,-0.0474904,-0.7547739,1.1695157,1.0355283,-0.1578451,0.5772828,0.0235159,0.5582849],[0.2259931,0.0883859,1.4484849,-0.4163099,0.9867365,-0.2038709,0.0462047,-0.0978559,0.0787106],[-0.0368347,-1.2228718,0.563846,-0.642606,1.2503974,-0.2535336,-0.5348125,1.3154107,-0.176353]],[[-0.3857083,-0.2647426,-0.2485279,0.3236693,0.6824654,0.0899014,-0.6816345,-0.2561127,1.3175812,0.7231095,-0.1244298,-0.1116356,0.321717,1.3990521,0.7529194,0.0306518,-0.4211702,0.1573944,-0.1922464,-0.1999725,-0.1662675,0.0442068,-0.2675031,0.1831936],[0.0021644,0.0874972,-0.9533958,0.0171441,0.3905258,0.2413405,0.121352,0.092496,0.5036395,-0.0349301,-0.1156914,0.7191691,1.1422028,0.1639464,1.3365221,0.1132727,0.0821334,0.0276573,-0.2365089,0.6368432,0.0786868,-0.3394896,-0.2187872,0.5862552],[0.5423317,0.1647173,-0.5227444,-0.6588385,0.0393439,-0.2182255,0.715948,-0.0291997,-0.2934248,-0.5829928,-0.4523399,0.36597,0.3351905,0.203154,-0.2926516,0.7721344,0.518141,-0.189675,0.1676372,0.680996,-0.457566,0.1523793,0.6768476,-0.0639753],[0.2287057,-1.5221368,0.2452691,-0.5857095,-0.1882667,0.0018699,-0.1807581,-0.5087701,-0.2486606,-0.0386919,-0.0034368,0.863391,0.8057129,-0.2743699,0.0414617,-0.0663199,0.296533,-0.4129854,0.0281538,0.2314526,0.5347732,-0.5418649,-0.120708,0.8552769],[0.1644172,0.796291,0.420377,-1.0819751,-0.6168549,0.3337176,1.041671,0.6375836,-0.0088331,-1.1932429,0.2428962,-0.441702,0.7152267,-0.4861285,-0.335605,0.5759786,0.5059295,-0.6365173,0.4738256,0.0284722,0.667852,-0.1468874,0.746039,-0.0039921],[0.0081217,0.8783895,0.3793854,-0.3935927,0.1756322,-0.3438133,0.5200964,0.4156483,-0.4962362,0.6735168,0.0114311,-0.7788754,-0.3877551,-0.4988542,-0.0476986,-0.1255559,-0.0483549,-0.1087888,-0.1766063,0.3910974,0.3375701,0.2518212,0.4735381,0.130048],[-0.1674668,0.5529505,0.3347579,-0.7080905,-0.3361825,0.4082715,0.5091962,0.6809438,0.2857,-0.2076081,-0.5679393,-0.1557126,-0.0699796,-1.1052805,-0.3681522,-0.0306417,-0.022563,-0.5020477,0.0698288,0.6374592,0.1690395,0.0318548,0.3541369,0.3965566],[0.0576838,0.487591,1.0426543,1.4893645,0.7924931,-0.5487611,0.2465119,-0.7083121,-0.0447374,-0.3209833,-0.1053032,-0.3258866,-0.8145208,0.2475471,-0.6014273,0.1490021,-0.2040032,-0.2168416,-1.2337108,-0.2178193,-1.2280146,0.1013079,-0.2696223,-0.6485993],[-0.2098205,-0.0325309,0.0374717,-0.7304297,-0.1329518,-0.5838813,0.1742331,0.0557312,0.2314688,1.0526949,-0.54746,0.4882272,0.2625608,0.1291466,0.3513445,0.488617,-0.073323,-0.4942347,0.3388665,0.3285369,0.1370864,0.0494788,-0.0066513,0.6432729],[0.3441023,1.0584175,-0.0899269,-0.5607491,-0.4286631,1.038597,-0.0849187,0.4131043,-0.0669463,-1.3083208,-0.4606787,-0.0553048,0.1684795,-0.7750683,-0.0979479,-0.1323309,0.5846428,-0.4718102,1.0840238,-0.0183906,0.256614,-0.0536017,0.1114157,0.7799484],[0.5264239,0.4191963,-0.7197607,-0.6170376,0.2098374,0.4527421,0.9006656,0.2977901,-0.8842208,0.0411992,0.0879251,0.6648948,-0.4668569,-0.2206538,-0.1418974,0.2340776,-0.2321005,-0.5735365,-0.4656236,0.5869215,0.7693223,-0.8959686,-0.6289965,-0.5031232],[0.3474749,-0.1028066,0.6697576,1.0507193,0.8004105,-0.848366,-0.418353,0.193607,-1.0885848,-1.069894,-0.484724,0.1393198,0.82595,-0.3858393,-0.717501,0.7448069,0.0522607,0.0412369,-0.2842383,0.0103487,-0.5279895,0.2222163,-0.5351415,0.0468206],[0.7138961,-0.2059294,-0.0134361,0.6855918,0.4543212,-0.091431,0.1709588,-0.0513735,-0.6470271,-0.5930569,-1.0263947,0.4367065,0.7514349,-0.428167,0.1396582,0.2736183,0.128191,-0.6697569,-0.3353989,0.0505349,-0.1154082,-1.5659308,-0.347952,-0.0095148],[0.5288522,-0.5861766,1.1212575,0.5336921,0.5508319,-0.6165855,-0.717393,-0.2901164,-0.0900511,-0.1029252,-0.3829652,-0.6635514,0.0737346,-1.0059136,-0.6225124,0.2603365,0.4893908,0.0817241,0.3954379,-0.3660101,-0.7336124,-0.3964134,-0.0966249,-0.2794263],[1.3196116,0.3375518,0.6724908,0.1811116,0.4995241,0.8545334,0.2054544,-0.1081961,-0.0192129,-0.4210274,-0.2055728,0.2722489,0.3145439,-0.8945745,0.4666767,1.0111149,0.3448577,-0.6078294,0.6561331,0.2592773,0.3156657,-1.2265743,0.2762683,0.5018067],[-1.1528089,-0.133112,0.2159748,0.3840416,-0.6018727,0.5821673,0.128793,-0.100304,0.1269695,-0.4019744,-0.0648512,0.55619,0.008801,-0.3210459,0.0971346,-0.0711163,0.0728061,0.4004099,-0.1798455,0.6564411,-0.0271192,-0.7515092,1.0732782,0.6050152]],[[1.0634139,0.6249093,-1.0586844,0.0644614,-0.4380541,-1.0030196,-0.7793332,1.0863963,0.3829938,-1.1456209,0.1912158,-0.1605249,-0.3565811,0.3081762,-1.8158588,-0.0950666],[0.1106078,-0.9203994,-0.684107,-0.8457847,-2.1110965,0.0687427,-1.2829389,0.6673515,-1.5757225,-1.1826039,-1.9741654,0.7473464,-0.3665934,0.8205297,0.5078268,0.2037732],[-0.0755732,0.0461325,0.044747,0.7727067,-0.3782105,0.1899531,-0.5372972,-0.525339,0.4937996,0.0339912,-0.6680182,0.3745564,0.7001972,-0.430536,0.5426714,-0.8896436],[-1.4267186,0.0688087,0.5359327,-0.3995739,1.1559466,-0.0791824,0.8450227,-1.9293506,0.4632788,0.818767,1.060064,-1.3788548,-1.15986,-1.3163333,0.2712321,0.6327503]]],"biases":[[0.8041962,0.0789097,0.7336389,-0.7501905,0.2235903,-0.3779474,0.5549478,0.1473173,-0.333722,-0.939434,-0.6220272,-0.0879376,0.3124659,-0.67448,0.2750498,0.4648963,0.6216738,-0.665615,0.488548,0.2792517,-0.2114602,-0.8949285,-0.2544225,0.8200282],[-0.1430741,0.0729841,0.7004216,0.4542908,0.5253268,0.2328279,0.0820114,-0.3281311,0.2810232,0.419092,0.5603021,0.1615467,0.3015955,0.1564419,0.9830952,-0.3837329],[-0.5018338,0.04192,0.2192169,0.0745783]]}/*__MODEL_END__*/;
+const EMBEDDED_BENCH = /*__BENCH_START__*/{"corridor":{"num_poles":6,"road_length_m":120.0,"rated_power_w_per_pole":120.0,"dim_levels":[0.0,0.35,0.7,1.0],"scenario":"24h mixed weather (clear, fog, cloudy, rain) + 1 fault event"},"controllers":{"always_on":{"controller":"always_on","daily_kwh":16.8,"annual_kwh":6132.0,"annual_cost_inr":52122.0,"annual_cost_usd":613.2,"annual_co2_kg":4353.7,"safety_coverage_pct":95.44,"avg_power_w":700.0},"timer":{"controller":"timer","daily_kwh":8.16,"annual_kwh":2978.4,"annual_cost_inr":25316.0,"annual_cost_usd":297.84,"annual_co2_kg":2114.7,"safety_coverage_pct":84.17,"avg_power_w":340.0},"ldr_rule":{"controller":"ldr_rule","daily_kwh":8.4,"annual_kwh":3066.0,"annual_cost_inr":26061.0,"annual_cost_usd":306.6,"annual_co2_kg":2176.9,"safety_coverage_pct":85.28,"avg_power_w":350.0},"ai_mlp":{"controller":"ai_mlp","daily_kwh":5.455,"annual_kwh":1991.1,"annual_cost_inr":16924.0,"annual_cost_usd":199.11,"annual_co2_kg":1413.7,"safety_coverage_pct":95.44,"avg_power_w":227.3}},"ai_savings":{"vs_always_on_pct":67.53,"vs_always_on_annual_inr":35198.0,"vs_always_on_annual_co2_kg":2940.0,"vs_timer_pct":33.15,"vs_timer_annual_inr":8392.0,"vs_timer_annual_co2_kg":701.0,"vs_ldr_rule_pct":35.06,"vs_ldr_rule_annual_inr":9137.0,"vs_ldr_rule_annual_co2_kg":763.2},"cv_detection_benchmark":{"frames_tested":10,"pole_observations":60,"lamp_on_off_accuracy_pct":100.0,"fault_type_accuracy_pct":98.33,"fault_precision":1.0,"fault_recall":1.0,"fault_f1":1.0,"confusion_counts":{"TP":7,"FP":0,"FN":0,"TN":53}}}/*__BENCH_END__*/;
+
+const CLASS_NAMES = ["OFF", "DIM", "MEDIUM", "BRIGHT"];
+const DIM_LEVELS = [0.0, 0.35, 0.70, 1.0];
+const CLASS_COLORS = ["#64748b", "#38bdf8", "#fbbf24", "#f97316"];
+const WEATHER_PROFILES = {
+  clear:  { severity: 0.00, luxFactor: 1.00 },
+  cloudy: { severity: 0.35, luxFactor: 0.62 },
+  rain:   { severity: 0.65, luxFactor: 0.38 },
+  fog:    { severity: 0.90, luxFactor: 0.25 },
+};
+const NUM_POLES = 6;
+const ROAD_LEN_M = 120.0;
+const POLE_SPACING = ROAD_LEN_M / NUM_POLES;
+const POLE_POS_M = Array.from({ length: NUM_POLES }, (_, i) => (i + 0.5) * POLE_SPACING);
+const FAULT_CYCLE = ["HEALTHY", "BULB_OUT", "LOW_OUTPUT", "STUCK_ON"];
+const SHORT_FEATS = ["Lux", "sin(t)", "cos(t)", "Weather", "Veh Local", "Ped", "Approach", "NB Light", "NB Fault"];
+
+// Exact Python MLP inference in JavaScript
+function mlpPredictProba(features) {
+  const m = EMBEDDED_MODEL;
+  if (!m) return [0.25, 0.25, 0.25, 0.25];
+  let cur = features.map((v, i) => (v - m.scaler.means[i]) / m.scaler.stds[i]);
+  for (let li = 0; li < m.weights.length; li++) {
+    const W = m.weights[li];
+    const b = m.biases[li];
+    const z = new Array(W.length);
+    for (let o = 0; o < W.length; o++) {
+      let s = b[o];
+      const row = W[o];
+      for (let j = 0; j < cur.length; j++) s += row[j] * cur[j];
+      z[o] = s;
+    }
+    if (li < m.weights.length - 1) {
+      cur = z.map((v) => (v > 0 ? v : 0));
+    } else {
+      const mx = Math.max(...z);
+      const exps = z.map((v) => Math.exp(v - mx));
+      const sum = exps.reduce((a, b) => a + b, 0);
+      cur = exps.map((e) => e / sum);
+    }
+  }
+  return cur;
+}
+
+function computeLux(hour, weather) {
+  const solar = Math.sin(Math.PI * (hour - 6.0) / 12.5);
+  let base = 0;
+  if (solar > 0) {
+    base = 12.0 + 980.0 * Math.pow(solar, 1.35);
+  } else {
+    const tw = Math.max(0.0, 1.0 + solar * 4.2);
+    base = 0.6 + 18.0 * Math.pow(tw, 2.2);
+  }
+  return Math.max(0.4, base * WEATHER_PROFILES[weather].luxFactor);
+}
+
+function normLux(lux) {
+  const c = Math.max(0.4, Math.min(1000.0, lux));
+  return (Math.log10(c) - Math.log10(0.4)) / (Math.log10(1000.0) - Math.log10(0.4));
+}
+
+function buildFeatures(lux, hour, weatherSev, vehLocal, pedNear, approaching, nbLight, nbFault) {
+  const a = 2 * Math.PI * (hour % 24) / 24;
+  return [
+    normLux(lux),
+    Math.sin(a),
+    Math.cos(a),
+    weatherSev,
+    Math.min(1.0, vehLocal / 4.0),
+    pedNear ? 1.0 : 0.0,
+    Math.min(1.0, approaching),
+    Math.min(1.0, nbLight),
+    nbFault ? 1.0 : 0.0,
+  ];
+}
+
+// Simulation state
+const state = {
+  mode: "ai_mlp",
+  hour: 22.15,
+  weather: "clear",
+  trafficDensity: 0.55,
+  pedestriansOn: true,
+  playing: true,
+  autoClock: false,
+  showOverlay: true,
+  speed: 1,
+  inspectPole: 2,
+  faults: Array(NUM_POLES).fill("HEALTHY"),
+  cmdLevels: Array(NUM_POLES).fill(0.35),
+  detLevels: Array(NUM_POLES).fill(0.35),
+  detectedFaults: Array(NUM_POLES).fill("HEALTHY"),
+  lastProbs: Array.from({ length: NUM_POLES }, () => [0, 1, 0, 0]),
+  lastFeats: Array.from({ length: NUM_POLES }, () => Array(9).fill(0)),
+  vehicles: [
+    { x: 18, dir: 1, speed: 9.5, kind: "car", color: "#4a86c8" },
+    { x: 86, dir: -1, speed: 7.4, kind: "truck", color: "#c46246" },
+    { x: 52, dir: 1, speed: 11.2, kind: "bike", color: "#52a87c" },
+  ],
+  peds: [
+    { x: 42, dir: 1, speed: 1.5, color: "#d66054" },
+  ],
+  rainDrops: Array.from({ length: 85 }, () => ({ x: Math.random() * 960, y: Math.random() * 360, l: 10 + Math.random() * 12 })),
+  tick: 0,
+};
+
+const canvas = document.getElementById("scene");
+const ctx = canvas.getContext("2d");
+
+function lerpColor(a, b, t) {
+  t = Math.max(0, Math.min(1, t));
+  return [
+    Math.round(a[0] + (b[0] - a[0]) * t),
+    Math.round(a[1] + (b[1] - a[1]) * t),
+    Math.round(a[2] + (b[2] - a[2]) * t),
+  ];
+}
+function rgb(c, a = 1) { return a < 1 ? `rgba(${c[0]},${c[1]},${c[2]},${a})` : `rgb(${c[0]},${c[1]},${c[2]})`; }
+function fmtHour(h) {
+  const hh = Math.floor(((h % 24) + 24) % 24);
+  const mm = Math.floor((h - Math.floor(h)) * 60) % 60;
+  return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+}
+function mToX(x_m) {
+  const margin = 52;
+  return margin + (x_m / ROAD_LEN_M) * (canvas.width - 2 * margin);
+}
+function physicalOut(i) {
+  const c = state.cmdLevels[i];
+  const f = state.faults[i];
+  if (f === "BULB_OUT") return 0.0;
+  if (f === "LOW_OUTPUT") return c * 0.28;
+  if (f === "STUCK_ON") return 1.0;
+  return c;
+}
+function cvDetectFault(cmd, estOut) {
+  if (cmd >= 0.30 && estOut < 0.13) return "BULB_OUT";
+  if (cmd >= 0.65 && estOut < 0.44) return "LOW_OUTPUT";
+  if (cmd <= 0.05 && estOut > 0.50) return "STUCK_ON";
+  return "HEALTHY";
+}
+
+function updateSimulation(dt) {
+  state.tick += dt;
+  if (state.autoClock) {
+    state.hour = (state.hour + dt * 0.55 * state.speed) % 24;
+    document.getElementById("hourSlider").value = state.hour.toFixed(2);
+  }
+
+  // Move vehicles
+  const moveScale = dt * state.speed;
+  for (const v of state.vehicles) {
+    v.x += v.dir * v.speed * moveScale;
+  }
+  state.vehicles = state.vehicles.filter((v) => v.x > -10 && v.x < ROAD_LEN_M + 10);
+
+  // Spawn vehicles according to density
+  const maxVeh = Math.round(state.trafficDensity * 7);
+  if (state.vehicles.length < maxVeh && Math.random() < 0.025 * (0.4 + state.trafficDensity) * state.speed) {
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    const kinds = ["car", "car", "car", "truck", "bike"];
+    const kind = kinds[Math.floor(Math.random() * kinds.length)];
+    const colors = ["#4a86c8", "#c84f54", "#cfd6df", "#52a87c", "#d9a441", "#8c6ec4"];
+    state.vehicles.push({
+      x: dir > 0 ? -5 : ROAD_LEN_M + 5,
+      dir,
+      speed: kind === "truck" ? 6.5 : kind === "bike" ? 11.5 : 9.2 + Math.random() * 2,
+      kind,
+      color: colors[Math.floor(Math.random() * colors.length)],
+    });
+  }
+
+  // Pedestrians
+  if (state.pedestriansOn) {
+    for (const p of state.peds) {
+      p.x += p.dir * p.speed * moveScale;
+      if (p.x > ROAD_LEN_M - 3) p.dir = -1;
+      if (p.x < 3) p.dir = 1;
+    }
+    if (state.peds.length < 2 && Math.random() < 0.008) {
+      state.peds.push({ x: Math.random() < 0.5 ? 4 : ROAD_LEN_M - 4, dir: Math.random() < 0.5 ? 1 : -1, speed: 1.4, color: Math.random() < 0.5 ? "#d66054" : "#eab84a" });
+    }
+  } else {
+    state.peds = [];
+  }
+
+  // Compute AI / baseline controller decisions
+  const lux = computeLux(state.hour, state.weather);
+  const sev = WEATHER_PROFILES[state.weather].severity;
+  const localVehs = POLE_POS_M.map((pos) =>
+    state.vehicles.filter((v) => Math.abs(v.x - pos) <= POLE_SPACING * 0.72).length
+  );
+  const localPeds = POLE_POS_M.map((pos) =>
+    state.peds.some((p) => Math.abs(p.x - pos) <= POLE_SPACING * 0.72)
+  );
+
+  // Use CV-detected fault flags from previous frame
+  const prevFaultFlags = state.detectedFaults.map((f) => f === "BULB_OUT");
+  const prevCmd = [...state.cmdLevels];
+
+  for (let i = 0; i < NUM_POLES; i++) {
+    const nbs = [i - 1, i + 1].filter((j) => j >= 0 && j < NUM_POLES);
+    const approaching = Math.max(...nbs.map((j) => localVehs[j])) / 4.0;
+    const healthyNbs = nbs.filter((j) => !prevFaultFlags[j]).map((j) => prevCmd[j]);
+    const nbLight = healthyNbs.length ? healthyNbs.reduce((a, b) => a + b, 0) / healthyNbs.length : 0;
+    const nbFault = nbs.some((j) => prevFaultFlags[j]);
+
+    const feats = buildFeatures(lux, state.hour, sev, localVehs[i], localPeds[i], approaching, nbLight, nbFault);
+    state.lastFeats[i] = feats;
+    const probs = mlpPredictProba(feats);
+    state.lastProbs[i] = probs;
+
+    if (state.mode === "always_on") {
+      state.cmdLevels[i] = 1.0;
+    } else if (state.mode === "timer") {
+      state.cmdLevels[i] = (state.hour >= 18.0 || state.hour < 6.0) ? 1.0 : 0.0;
+    } else if (state.mode === "ldr_rule") {
+      state.cmdLevels[i] = lux < 25.0 ? 1.0 : 0.0;
+    } else {
+      let best = 0;
+      for (let c = 1; c < 4; c++) if (probs[c] > probs[best]) best = c;
+      state.cmdLevels[i] = DIM_LEVELS[best];
+    }
+  }
+
+  // Simulated CV detection measurement (adds slight realistic sensor jitter)
+  for (let i = 0; i < NUM_POLES; i++) {
+    const phys = physicalOut(i);
+    const jitter = phys > 0.05 ? (Math.sin(state.tick * 7 + i * 2.1) * 0.015) : 0;
+    state.detLevels[i] = Math.max(0, Math.min(1, phys + jitter));
+    state.detectedFaults[i] = cvDetectFault(state.cmdLevels[i], state.detLevels[i]);
+  }
+}
+
+function drawScene() {
+  const W = canvas.width;
+  const H = canvas.height;
+  const horizonY = Math.round(H * 0.59);
+  const roadTopY = Math.round(H * 0.67);
+  const roadBotY = Math.round(H * 0.93);
+  const midLaneY = Math.round((roadTopY + roadBotY) / 2);
+  const lampY = Math.round(H * 0.34);
+
+  const solar = Math.sin(Math.PI * (state.hour - 6.0) / 12.5);
+  const dayT = Math.max(0, Math.min(1, (solar + 0.12) / 0.55));
+  const twilightT = Math.exp(-Math.pow((solar - 0.02) / 0.18, 2));
+  const sev = WEATHER_PROFILES[state.weather].severity;
+
+  let skyTop = lerpColor([8, 12, 28], [52, 120, 198], dayT);
+  let skyBot = lerpColor([18, 24, 46], [170, 206, 236], dayT);
+  if (twilightT > 0.15) {
+    skyBot = lerpColor(skyBot, [218, 118, 72], twilightT * 0.55);
+    skyTop = lerpColor(skyTop, [54, 42, 92], twilightT * 0.45);
+  }
+  const overcast = lerpColor([28, 34, 44], [154, 164, 178], dayT);
+  skyTop = lerpColor(skyTop, overcast, sev * 0.72);
+  skyBot = lerpColor(skyBot, overcast, sev * 0.78);
+
+  const grad = ctx.createLinearGradient(0, 0, 0, horizonY);
+  grad.addColorStop(0, rgb(skyTop));
+  grad.addColorStop(1, rgb(skyBot));
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, horizonY);
+
+  // Stars & moon / sun
+  if (dayT < 0.38 && sev < 0.58) {
+    ctx.fillStyle = `rgba(235,242,255,${(1 - dayT / 0.38) * (1 - sev) * 0.85})`;
+    for (let s = 0; s < 38; s++) {
+      const sx = (s * 137) % W;
+      const sy = 14 + ((s * 61) % Math.floor(horizonY * 0.55));
+      ctx.fillRect(sx, sy, s % 5 === 0 ? 2 : 1.5, s % 5 === 0 ? 2 : 1.5);
+    }
+    ctx.fillStyle = "rgba(236,240,224,0.88)";
+    ctx.beginPath(); ctx.arc(W * 0.88, H * 0.14, 17, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = rgb(skyTop);
+    ctx.beginPath(); ctx.arc(W * 0.88 + 7, H * 0.14 - 4, 15, 0, Math.PI * 2); ctx.fill();
+  } else if (dayT >= 0.45 && sev < 0.68) {
+    const sunFrac = Math.max(0.1, Math.min(0.9, (state.hour - 6.0) / 12.5));
+    const sx = W * (0.1 + 0.8 * sunFrac);
+    const sy = horizonY * (0.64 - 0.46 * Math.max(0, solar));
+    ctx.fillStyle = "rgba(255,242,190,0.92)";
+    ctx.beginPath(); ctx.arc(sx, sy, 22, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // City skyline
+  const bCol = lerpColor(lerpColor([14, 19, 32], [92, 108, 128], dayT), overcast, sev * 0.35);
+  ctx.fillStyle = rgb(bCol);
+  for (let i = 0; i < 24; i++) {
+    const bx = i * 42;
+    const bw = 38;
+    const bh = 28 + ((i * 29) % 58);
+    ctx.fillRect(bx, horizonY - bh, bw, bh);
+    if (dayT < 0.45) {
+      ctx.fillStyle = `rgba(246,210,124,${0.48 * (1 - dayT)})`;
+      for (let wy = horizonY - bh + 9; wy < horizonY - 8; wy += 12) {
+        for (let wx = bx + 6; wx < bx + bw - 8; wx += 10) {
+          if ((wx + wy + i) % 3 === 0) ctx.fillRect(wx, wy, 4, 5);
+        }
+      }
+      ctx.fillStyle = rgb(bCol);
+    }
+  }
+
+  // Sidewalk, road, grass
+  ctx.fillStyle = rgb(lerpColor([36, 40, 48], [146, 148, 146], dayT));
+  ctx.fillRect(0, horizonY, W, roadTopY - horizonY);
+  ctx.fillStyle = rgb(lerpColor([64, 70, 82], [195, 195, 190], dayT));
+  ctx.fillRect(0, roadTopY - 2, W, 2);
+  ctx.fillStyle = rgb(lerpColor([22, 26, 34], [82, 86, 94], dayT));
+  ctx.fillRect(0, roadTopY, W, roadBotY - roadTopY);
+  ctx.fillStyle = rgb(lerpColor([14, 19, 25], [56, 74, 54], dayT));
+  ctx.fillRect(0, roadBotY, W, H - roadBotY);
+
+  // Lane dashes
+  ctx.fillStyle = rgb(lerpColor([135, 138, 122], [228, 226, 214], dayT));
+  for (let dx = 12; dx < W; dx += 54) ctx.fillRect(dx, midLaneY - 2, 30, 3);
+  ctx.fillRect(0, roadBotY - 2, W, 2);
+
+  // Poles + illumination cones
+  const poleCol = rgb(lerpColor([56, 62, 76], [108, 118, 132], dayT));
+  for (let i = 0; i < NUM_POLES; i++) {
+    const px = mToX(POLE_POS_M[i]);
+    const out = physicalOut(i);
+
+    ctx.fillStyle = poleCol;
+    ctx.fillRect(px - 3, lampY + 4, 6, roadTopY - lampY - 2);
+    ctx.fillRect(px - 8, roadTopY - 8, 16, 10);
+    ctx.fillStyle = "#2b303d";
+    ctx.fillRect(px - 20, lampY - 4, 40, 8);
+
+    if (out > 0.04) {
+      const halfW = 54 + 58 * out;
+      const coneAlpha = (0.14 + 0.34 * out) * (1 - 0.42 * dayT);
+      const cGrad = ctx.createLinearGradient(0, lampY + 6, 0, roadBotY);
+      cGrad.addColorStop(0, `rgba(255,232,162,${coneAlpha * 1.15})`);
+      cGrad.addColorStop(1, `rgba(255,220,132,${coneAlpha * 0.25})`);
+      ctx.fillStyle = cGrad;
+      ctx.beginPath();
+      ctx.moveTo(px - 12, lampY + 6);
+      ctx.lineTo(px + 12, lampY + 6);
+      ctx.lineTo(px + halfW, roadBotY - 2);
+      ctx.lineTo(px - halfW, roadBotY - 2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Road pool ellipse
+      ctx.fillStyle = `rgba(255,236,176,${coneAlpha * 0.72})`;
+      ctx.beginPath();
+      ctx.ellipse(px, (roadTopY + roadBotY) / 2, halfW * 0.96, 30, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Emitter head
+    ctx.fillStyle = out <= 0.02
+      ? "#242934"
+      : `rgb(${Math.round(145 + 110 * out)},${Math.round(132 + 120 * out)},${Math.round(80 + 150 * out)})`;
+    ctx.fillRect(px - 14, lampY + 3, 28, 7);
+  }
+
+  // Pedestrians
+  for (const p of state.peds) {
+    const px = mToX(p.x);
+    const fy = roadTopY - 2;
+    ctx.fillStyle = p.color;
+    ctx.fillRect(px - 5, fy - 20, 10, 12);
+    ctx.fillStyle = "#e0bc9e";
+    ctx.beginPath(); ctx.arc(px, fy - 24, 4.5, 0, Math.PI * 2); ctx.fill();
+    const stride = Math.sin(state.tick * 9) * 3;
+    ctx.strokeStyle = "#1c2230"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(px - 2, fy - 8); ctx.lineTo(px - 2 + stride, fy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px + 2, fy - 8); ctx.lineTo(px + 2 - stride, fy); ctx.stroke();
+
+    if (state.showOverlay) {
+      ctx.strokeStyle = "#a78bfa"; ctx.lineWidth = 2;
+      ctx.strokeRect(px - 10, fy - 32, 20, 34);
+      ctx.fillStyle = "rgba(109,40,217,0.85)"; ctx.fillRect(px - 10, fy - 45, 26, 13);
+      ctx.fillStyle = "#fff"; ctx.font = "bold 9px monospace"; ctx.fillText("PED", px - 7, fy - 35);
+    }
+  }
+
+  // Vehicles
+  for (const v of state.vehicles) {
+    const cx = mToX(v.x);
+    const vw = v.kind === "truck" ? 66 : v.kind === "bike" ? 26 : 46;
+    const vh = v.kind === "truck" ? 28 : v.kind === "bike" ? 15 : 21;
+    const yBot = v.dir > 0 ? roadBotY - 10 : midLaneY - 6;
+    const x0 = cx - vw / 2, y0 = yBot - vh;
+
+    // Headlight beam
+    const frontX = v.dir > 0 ? x0 + vw : x0;
+    const beamA = 0.14 + 0.38 * (1 - dayT);
+    ctx.fillStyle = `rgba(255,246,198,${beamA})`;
+    ctx.beginPath();
+    ctx.moveTo(frontX, yBot - vh / 2 - 3);
+    ctx.lineTo(frontX + v.dir * 62, yBot - vh / 2 - 16);
+    ctx.lineTo(frontX + v.dir * 62, yBot - vh / 2 + 12);
+    ctx.lineTo(frontX, yBot - vh / 2 + 4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Shadow & body
+    ctx.fillStyle = "rgba(6,8,12,0.55)";
+    ctx.beginPath(); ctx.ellipse(cx, yBot + 1, vw * 0.52, 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = v.color;
+    ctx.beginPath(); ctx.roundRect(x0, y0, vw, vh, 5); ctx.fill();
+    if (v.kind === "car") {
+      ctx.beginPath(); ctx.roundRect(x0 + 8, y0 - 8, vw - 16, 10, 4); ctx.fill();
+      ctx.fillStyle = "rgba(170,210,240,0.85)";
+      ctx.fillRect(x0 + 12, y0 - 6, vw - 24, 6);
+    }
+    // Lights & wheels
+    ctx.fillStyle = "#fffad0"; ctx.beginPath(); ctx.arc(frontX, yBot - vh / 2 + 1, 3.2, 0, Math.PI * 2); ctx.fill();
+    const rearX = v.dir > 0 ? x0 : x0 + vw;
+    ctx.fillStyle = "#f43f5e"; ctx.beginPath(); ctx.arc(rearX, yBot - vh / 2 + 1, 2.8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#11151d";
+    ctx.beginPath(); ctx.arc(x0 + 8, yBot, v.kind === "bike" ? 4 : 5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x0 + vw - 8, yBot, v.kind === "bike" ? 4 : 5, 0, Math.PI * 2); ctx.fill();
+
+    if (state.showOverlay) {
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
+      ctx.strokeRect(x0 - 5, y0 - 11, vw + 10, vh + 15);
+      ctx.fillStyle = "rgba(14,116,144,0.88)"; ctx.fillRect(x0 - 5, y0 - 24, 32, 13);
+      ctx.fillStyle = "#fff"; ctx.font = "bold 9px monospace"; ctx.fillText(v.kind.toUpperCase(), x0 - 2, y0 - 14);
+    }
+  }
+
+  // Weather effects
+  if (state.weather === "rain") {
+    ctx.strokeStyle = "rgba(198,220,248,0.36)"; ctx.lineWidth = 1.2;
+    for (const r of state.rainDrops) {
+      r.x -= 2.2 * state.speed; r.y += 10 * state.speed;
+      if (r.y > H) { r.y = -15; r.x = Math.random() * (W + 80); }
+      if (r.x < -10) r.x = W + 20;
+      ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - 5, r.y + r.l); ctx.stroke();
+    }
+  } else if (state.weather === "fog") {
+    const fc = lerpColor([112, 122, 138], [218, 224, 232], dayT);
+    ctx.fillStyle = rgb(fc, 0.30);
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // CV ROI overlays above each pole
+  if (state.showOverlay) {
+    for (let i = 0; i < NUM_POLES; i++) {
+      const px = mToX(POLE_POS_M[i]);
+      const df = state.detectedFaults[i];
+      const isFault = df !== "HEALTHY";
+      const det = state.detLevels[i];
+      const cmd = state.cmdLevels[i];
+      const stateName = det < 0.14 ? "OFF" : det < 0.52 ? "DIM" : det < 0.82 ? "MEDIUM" : "BRIGHT";
+      const col = isFault ? "#f87171" : CLASS_COLORS[CLASS_NAMES.indexOf(stateName)];
+
+      // ROI box
+      ctx.strokeStyle = col;
+      ctx.lineWidth = i === state.inspectPole ? 3 : 2;
+      ctx.strokeRect(px - 22, lampY - 9, 44, 26);
+
+      // Badge
+      const bw = 82, bx = px - bw / 2, by = lampY - 52;
+      ctx.fillStyle = "rgba(10,16,30,0.88)";
+      ctx.beginPath(); ctx.roundRect(bx, by, bw, 36, 6); ctx.fill();
+      ctx.strokeStyle = col; ctx.lineWidth = i === state.inspectPole ? 2 : 1.2; ctx.stroke();
+
+      ctx.fillStyle = col; ctx.font = "bold 10px monospace";
+      ctx.fillText(isFault ? df : `P${i + 1} ${stateName}`, bx + 7, by + 13);
+
+      // Progress bar (filled = detected output, white tick = commanded)
+      const barX = bx + 7, barY = by + 22, barW = bw - 14;
+      ctx.fillStyle = "#26344f"; ctx.fillRect(barX, barY, barW, 7);
+      ctx.fillStyle = col; ctx.fillRect(barX, barY, barW * det, 7);
+      ctx.fillStyle = "#fff"; ctx.fillRect(barX + barW * cmd - 1, barY - 2, 2, 11);
+    }
+  }
+}
+
+function updateUI() {
+  const lux = computeLux(state.hour, state.weather);
+  const totalW = state.cmdLevels.reduce((acc, c, i) => {
+    const f = state.faults[i];
+    if (f === "BULB_OUT") return acc;
+    if (f === "STUCK_ON") return acc + 120;
+    return acc + c * 120;
+  }, 0);
+  const savePct = 100 * (720 - totalW) / 720;
+  const faultsCount = state.detectedFaults.filter((f) => f !== "HEALTHY").length;
+
+  document.getElementById("kpiPower").textContent = `${Math.round(totalW)} W`;
+  document.getElementById("kpiSave").textContent = `${savePct.toFixed(0)}%`;
+  document.getElementById("kpiSaveSub").textContent =
+    state.mode === "ai_mlp" ? "AI adaptive dimming" :
+    state.mode === "ldr_rule" ? "Fixed 100% when dark" :
+    state.mode === "timer" ? "Fixed 18:00–06:00" : "No control (24/7 ON)";
+  document.getElementById("kpiLux").textContent = `${lux.toFixed(1)} lx`;
+  document.getElementById("kpiWeatherLabel").textContent = `Weather: ${state.weather.toUpperCase()}`;
+  document.getElementById("kpiTraffic").textContent = `${state.vehicles.length} V / ${state.peds.length} P`;
+  const kf = document.getElementById("kpiFaults");
+  kf.textContent = String(faultsCount);
+  kf.style.color = faultsCount > 0 ? "var(--red)" : "var(--green)";
+  document.getElementById("kpiFaultSub").textContent = faultsCount > 0
+    ? "Neighbor boost active!" : "All poles nominal";
+
+  document.getElementById("hourVal").textContent = fmtHour(state.hour);
+  document.getElementById("clockReadout").textContent = `${fmtHour(state.hour)} | ${state.weather.toUpperCase()}`;
+
+  // Pole fault buttons
+  const pBtns = document.querySelectorAll("[data-pole-fault]");
+  pBtns.forEach((btn, i) => {
+    const f = state.faults[i];
+    btn.textContent = `P${i + 1}: ${f === "HEALTHY" ? "OK" : f.replace("_", " ")}`;
+    btn.classList.toggle("bad", f !== "HEALTHY");
+  });
+
+  // Inspector probabilities
+  const pIdx = state.inspectPole;
+  const probs = state.lastProbs[pIdx];
+  document.getElementById("probBars").innerHTML = CLASS_NAMES.map((name, c) => `
+    <div class="prob-row">
+      <span style="color:${CLASS_COLORS[c]}; font-weight:700;">${name}</span>
+      <div class="bar-bg"><div class="bar-fill" style="width:${(probs[c] * 100).toFixed(1)}%; background:${CLASS_COLORS[c]};"></div></div>
+      <span class="mono">${(probs[c] * 100).toFixed(1)}%</span>
+    </div>
+  `).join("");
+  document.getElementById("cvCompare").textContent =
+    `${Math.round(state.detLevels[pIdx] * 100)}% / ${Math.round(state.cmdLevels[pIdx] * 100)}% (${state.detectedFaults[pIdx]})`;
+
+  document.getElementById("featGrid").innerHTML = SHORT_FEATS.map((label, j) => `
+    <div class="feat-chip"><span>${label}</span><strong>${state.lastFeats[pIdx][j].toFixed(2)}</strong></div>
+  `).join("");
+}
+
+function populateBenchmark() {
+  if (!EMBEDDED_BENCH) return;
+  const c = EMBEDDED_BENCH.controllers;
+  const s = EMBEDDED_BENCH.ai_savings;
+  const rows = [
+    ["Always-ON (Naive 24/7)", c.always_on, `${s.vs_always_on_pct.toFixed(1)}% less`, false],
+    ["Fixed Timer (18:00–06:00)", c.timer, `${s.vs_timer_pct.toFixed(1)}% less`, false],
+    ["Rule-Based LDR Sensor", c.ldr_rule, `${s.vs_ldr_rule_pct.toFixed(1)}% less`, false],
+    ["AI Adaptive (MLP + CV)", c.ai_mlp, "Baseline Best", true],
+  ];
+  document.querySelector("#benchTable tbody").innerHTML = rows.map(([name, m, note, hi]) => `
+    <tr class="${hi ? "highlight" : ""}">
+      <td>${name}</td>
+      <td>${m.daily_kwh.toFixed(3)} kWh</td>
+      <td>&#8377;${Math.round(m.annual_cost_inr).toLocaleString()}</td>
+      <td>${m.annual_co2_kg.toFixed(1)} kg</td>
+      <td>${m.safety_coverage_pct.toFixed(1)}%</td>
+      <td>${note}</td>
+    </tr>
+  `).join("");
+
+  if (EMBEDDED_MODEL) {
+    document.getElementById("badgeModel").textContent =
+      `Real MLP Loaded (${EMBEDDED_MODEL.architecture.join("→")})`;
+  }
+}
+
+// Build pole fault buttons
+const poleGrid = document.getElementById("poleButtons");
+for (let i = 0; i < NUM_POLES; i++) {
+  const btn = document.createElement("button");
+  btn.className = "fault-btn";
+  btn.dataset.poleFault = String(i);
+  btn.addEventListener("click", () => {
+    const cur = FAULT_CYCLE.indexOf(state.faults[i]);
+    state.faults[i] = FAULT_CYCLE[(cur + 1) % FAULT_CYCLE.length];
+    state.inspectPole = i;
+    document.getElementById("inspectSelect").value = String(i);
+  });
+  poleGrid.appendChild(btn);
+}
+
+// Canvas click-to-toggle fault on nearest pole
+canvas.addEventListener("click", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+  let nearest = 0, bestD = Infinity;
+  for (let i = 0; i < NUM_POLES; i++) {
+    const d = Math.abs(mToX(POLE_POS_M[i]) - x);
+    if (d < bestD) { bestD = d; nearest = i; }
+  }
+  if (bestD < 70) {
+    const cur = FAULT_CYCLE.indexOf(state.faults[nearest]);
+    state.faults[nearest] = FAULT_CYCLE[(cur + 1) % FAULT_CYCLE.length];
+    state.inspectPole = nearest;
+    document.getElementById("inspectSelect").value = String(nearest);
+  }
+});
+
+// Wire controls
+document.querySelectorAll("#modePills button").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.mode = btn.dataset.mode;
+    document.querySelectorAll("#modePills button").forEach((b) => b.classList.remove("active", "ai-active"));
+    btn.classList.add(state.mode === "ai_mlp" ? "ai-active" : "active");
+  });
+});
+document.querySelectorAll("[data-weather]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.weather = btn.dataset.weather;
+    document.querySelectorAll("[data-weather]").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+  });
+});
+document.querySelectorAll("[data-preset]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.hour = parseFloat(btn.dataset.preset);
+    document.getElementById("hourSlider").value = state.hour.toFixed(2);
+  });
+});
+document.getElementById("hourSlider").addEventListener("input", (e) => { state.hour = parseFloat(e.target.value); });
+document.getElementById("trafficSlider").addEventListener("input", (e) => {
+  state.trafficDensity = parseFloat(e.target.value);
+  document.getElementById("trafficVal").textContent = `${Math.round(state.trafficDensity * 100)}%`;
+});
+document.getElementById("btnPed").addEventListener("click", (e) => {
+  state.pedestriansOn = !state.pedestriansOn;
+  e.target.textContent = `Pedestrians: ${state.pedestriansOn ? "ON" : "OFF"}`;
+  e.target.classList.toggle("active", state.pedestriansOn);
+});
+document.getElementById("btnPlayPause").addEventListener("click", (e) => {
+  state.playing = !state.playing;
+  e.target.textContent = state.playing ? "Pause" : "Resume";
+  e.target.classList.toggle("active", state.playing);
+});
+document.getElementById("btnOverlay").addEventListener("click", (e) => {
+  state.showOverlay = !state.showOverlay;
+  e.target.textContent = `CV Overlay: ${state.showOverlay ? "ON" : "OFF"}`;
+  e.target.classList.toggle("active", state.showOverlay);
+});
+document.getElementById("btnSpeed").addEventListener("click", (e) => {
+  const speeds = [0.5, 1, 2.5];
+  state.speed = speeds[(speeds.indexOf(state.speed) + 1) % speeds.length];
+  e.target.textContent = `Speed: ${state.speed}×`;
+});
+document.getElementById("btnAutoTime").addEventListener("click", (e) => {
+  state.autoClock = !state.autoClock;
+  e.target.textContent = `Auto Clock: ${state.autoClock ? "ON" : "OFF"}`;
+  e.target.classList.toggle("active", state.autoClock);
+});
+document.getElementById("btnClearFaults").addEventListener("click", () => {
+  state.faults.fill("HEALTHY");
+});
+document.getElementById("inspectSelect").addEventListener("change", (e) => {
+  state.inspectPole = parseInt(e.target.value, 10);
+});
+
+populateBenchmark();
+let lastTs = performance.now();
+function loop(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  if (state.playing) updateSimulation(dt);
+  drawScene();
+  updateUI();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

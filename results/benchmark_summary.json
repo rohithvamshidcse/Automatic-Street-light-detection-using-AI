@@ -1,0 +1,82 @@
+{
+  "corridor": {
+    "num_poles": 6,
+    "road_length_m": 120.0,
+    "rated_power_w_per_pole": 120.0,
+    "dim_levels": [
+      0.0,
+      0.35,
+      0.7,
+      1.0
+    ],
+    "scenario": "24h mixed weather (clear, fog, cloudy, rain) + 1 fault event"
+  },
+  "controllers": {
+    "always_on": {
+      "controller": "always_on",
+      "daily_kwh": 16.8,
+      "annual_kwh": 6132.0,
+      "annual_cost_inr": 52122.0,
+      "annual_cost_usd": 613.2,
+      "annual_co2_kg": 4353.7,
+      "safety_coverage_pct": 95.44,
+      "avg_power_w": 700.0
+    },
+    "timer": {
+      "controller": "timer",
+      "daily_kwh": 8.16,
+      "annual_kwh": 2978.4,
+      "annual_cost_inr": 25316.0,
+      "annual_cost_usd": 297.84,
+      "annual_co2_kg": 2114.7,
+      "safety_coverage_pct": 84.17,
+      "avg_power_w": 340.0
+    },
+    "ldr_rule": {
+      "controller": "ldr_rule",
+      "daily_kwh": 8.4,
+      "annual_kwh": 3066.0,
+      "annual_cost_inr": 26061.0,
+      "annual_cost_usd": 306.6,
+      "annual_co2_kg": 2176.9,
+      "safety_coverage_pct": 85.28,
+      "avg_power_w": 350.0
+    },
+    "ai_mlp": {
+      "controller": "ai_mlp",
+      "daily_kwh": 5.455,
+      "annual_kwh": 1991.1,
+      "annual_cost_inr": 16924.0,
+      "annual_cost_usd": 199.11,
+      "annual_co2_kg": 1413.7,
+      "safety_coverage_pct": 95.44,
+      "avg_power_w": 227.3
+    }
+  },
+  "ai_savings": {
+    "vs_always_on_pct": 67.53,
+    "vs_always_on_annual_inr": 35198.0,
+    "vs_always_on_annual_co2_kg": 2940.0,
+    "vs_timer_pct": 33.15,
+    "vs_timer_annual_inr": 8392.0,
+    "vs_timer_annual_co2_kg": 701.0,
+    "vs_ldr_rule_pct": 35.06,
+    "vs_ldr_rule_annual_inr": 9137.0,
+    "vs_ldr_rule_annual_co2_kg": 763.2
+  },
+  "cv_detection_benchmark": {
+    "frames_tested": 10,
+    "pole_observations": 60,
+    "lamp_on_off_accuracy_pct": 100.0,
+    "fault_type_accuracy_pct": 98.33,
+    "fault_precision": 1.0,
+    "fault_recall": 1.0,
+    "fault_f1": 1.0,
+    "confusion_counts": {
+      "TP": 7,
+      "FP": 0,
+      "FN": 0,
+      "TN": 53
+    }
+  }
+}
