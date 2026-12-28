@@ -44,54 +44,57 @@ def oracle_lighting_class(
     neighbor_light: float,
     neighbor_fault: float,
 ) -> int:
-    """Safety-first policy used to label synthetic training samples.
+    """Energy-saving, pedestrian-safe policy used to label synthetic training samples.
 
     Classes:
-      0 = OFF (0%)     - Sufficient natural daylight
-      1 = DIM (35%)    - Dark, calm corridor with no active road users
-      2 = MEDIUM (70%) - Dusk/inclement weather, approaching traffic, or light usage
-      3 = BRIGHT (100%)- Active vehicles + poor visibility, pedestrians in dark,
-                         heavy traffic, or compensating for a neighboring faulty pole
+      0 = OFF (0%)     - Daylight, or calm clear night with no traffic/people nearby
+      1 = DIM (35%)    - Empty dark street with approaching traffic, rain/fog, or neighbor fault
+      2 = MEDIUM (70%) - Light traffic, or pedestrian walking at dusk / early evening
+      3 = BRIGHT (100%)- Pedestrian walking at night, dense/bad-weather traffic, or fault boost
     """
-    # Effective darkness threshold rises slightly in rain/fog due to reduced contrast
+    _ = neighbor_light  # Retained in input vector for model compatibility
     dark_trigger_lux = 26.0 + 38.0 * weather_severity
     dusk_trigger_lux = 68.0 + 75.0 * weather_severity
+    has_vehicle = vehicle_local > 0.08
+    has_pedestrian = pedestrian_nearby > 0.5
+    has_road_user = has_vehicle or has_pedestrian
 
+    # 1. Sufficient daylight
     if lux >= dusk_trigger_lux and weather_severity < 0.80:
         return 0  # OFF
 
     if lux >= dusk_trigger_lux and weather_severity >= 0.80:
-        # Dense daytime fog: turn ON only when road users are present
-        if vehicle_local > 0.25 or pedestrian_nearby > 0.5:
-            return 2
-        return 0
+        # Dense daytime fog: only illuminate when road users are present
+        return 2 if has_road_user else 0
 
+    # 2. Dusk / twilight transition zone
     if lux >= dark_trigger_lux:
-        # Twilight / heavy rain transition zone
-        if (vehicle_local > 0.45 or pedestrian_nearby > 0.5) and weather_severity >= 0.6:
+        if not has_road_user:
+            # Empty street at dusk stays OFF (or DIM if approaching traffic / heavy weather)
+            if approaching_traffic > 0.25 or weather_severity >= 0.55:
+                return 1
+            return 0
+        if (vehicle_local > 0.45 or has_pedestrian) and weather_severity >= 0.60:
             return 3
-        if vehicle_local > 0.15 or pedestrian_nearby > 0.5 or approaching_traffic > 0.35:
-            return 2
-        if weather_severity >= 0.55 or neighbor_fault > 0.5:
-            return 1
-        return 0
+        return 2  # MEDIUM for pedestrians/vehicles during dusk
 
-    # Nighttime / dark corridor
-    if neighbor_fault > 0.5 and (vehicle_local > 0.05 or pedestrian_nearby > 0.5 or approaching_traffic > 0.15):
-        return 3
-    if vehicle_local >= 0.52:
-        return 3
-    if pedestrian_nearby > 0.5 and (weather_severity >= 0.30 or lux < 12.0):
-        return 3
-    if vehicle_local > 0.12 and weather_severity >= 0.55:
-        return 3
-    if vehicle_local > 0.08 or pedestrian_nearby > 0.5 or approaching_traffic > 0.22:
-        return 2
-    if weather_severity >= 0.60 or neighbor_fault > 0.5:
-        return 2
-    if neighbor_light > 0.82:
-        return 2
-    return 1
+    # 3. Nighttime / dark corridor
+    if not has_road_user:
+        # Empty street: NEVER Medium or Bright — keep OFF when clear & calm, DIM otherwise
+        if weather_severity >= 0.55 or approaching_traffic > 0.20 or neighbor_fault > 0.5:
+            return 1  # DIM standby
+        return 0  # OFF (empty calm street)
+
+    # People walking/running in the dark -> MEDIUM at lighter twilight edge, BRIGHT at night
+    if has_pedestrian:
+        if lux < 16.0 or weather_severity >= 0.30 or neighbor_fault > 0.5:
+            return 3  # BRIGHT
+        return 2  # MEDIUM
+
+    # Active vehicles at night
+    if neighbor_fault > 0.5 or vehicle_local >= 0.50 or weather_severity >= 0.55:
+        return 3  # BRIGHT
+    return 2  # MEDIUM
 
 
 def build_feature_vector(
@@ -126,7 +129,7 @@ def generate_synthetic_dataset(
     """Generate noisy, diverse sensor scenarios covering all 4 lighting classes."""
     rng = random.Random(seed)
     weather_keys = list(WEATHER_PROFILES.keys())
-    weather_weights = [0.46, 0.22, 0.18, 0.14]
+    weather_weights = [0.48, 0.22, 0.16, 0.14]
 
     features: List[List[float]] = []
     labels: List[int] = []
@@ -136,7 +139,7 @@ def generate_synthetic_dataset(
         mode = rng.random()
         if mode < 0.28:
             hour = rng.choice([rng.uniform(5.0, 8.0), rng.uniform(16.5, 20.0)])
-        elif mode < 0.72:
+        elif mode < 0.78:
             hour = rng.uniform(18.5, 29.5) % 24.0
         else:
             hour = rng.uniform(0.0, 24.0)
@@ -145,25 +148,30 @@ def generate_synthetic_dataset(
         base_sev = WEATHER_PROFILES[weather]["severity"]
         true_lux = compute_ambient_lux(hour, weather)
 
-        # Generate varied traffic and pedestrian states
+        # Generate varied traffic and pedestrian states (strong coverage of empty streets!)
         traffic_bucket = rng.random()
-        if traffic_bucket < 0.36:
+        if traffic_bucket < 0.48:
             veh_count = 0
-        elif traffic_bucket < 0.65:
+        elif traffic_bucket < 0.72:
             veh_count = 1
-        elif traffic_bucket < 0.85:
+        elif traffic_bucket < 0.88:
             veh_count = 2
         else:
             veh_count = rng.choice([3, 4])
 
-        ped_nearby = rng.random() < (0.34 if 6.0 <= hour <= 23.0 else 0.14)
-        approaching = max(0.0, min(1.0, (veh_count * 0.18) + rng.uniform(-0.1, 0.45)))
-        if rng.random() < 0.25:
-            approaching = 0.0
+        if veh_count == 0:
+            ped_nearby = rng.random() < (0.30 if 6.0 <= hour <= 23.0 else 0.22)
+            # Most empty-street samples truly have no approaching traffic either
+            approaching = 0.0 if rng.random() < 0.62 else rng.uniform(0.22, 0.55)
+        else:
+            ped_nearby = rng.random() < (0.32 if 6.0 <= hour <= 23.0 else 0.14)
+            approaching = max(0.0, min(1.0, (veh_count * 0.18) + rng.uniform(-0.1, 0.45)))
+            if rng.random() < 0.25:
+                approaching = 0.0
 
         neighbor_light = rng.choice([0.0, 0.35, 0.70, 1.0]) + rng.uniform(-0.08, 0.08)
         neighbor_light = max(0.0, min(1.0, neighbor_light))
-        neighbor_fault = rng.random() < 0.16
+        neighbor_fault = rng.random() < (0.14 if veh_count > 0 or ped_nearby else 0.10)
 
         # True label from underlying physical state
         label = oracle_lighting_class(

@@ -69,6 +69,41 @@ class TestDatasetAndMLP(unittest.TestCase):
         )
         self.assertEqual(model.predict(x_night), 3)
 
+    def test_empty_street_and_pedestrian_policy(self) -> None:
+        model_path = MODELS_DIR / "model_weights.json"
+        if not model_path.exists():
+            self.skipTest("Run python3 main.py --train first to generate artifacts.")
+        model = StreetLightMLP.load(model_path)
+
+        # Clear night + NO traffic + NO people + NO approaching -> OFF (0)
+        x_empty_clear = build_feature_vector(
+            lux=0.6, hour=2.0, weather_severity=0.0, vehicle_count_local=0,
+            pedestrian_nearby=False, approaching_traffic=0.0, neighbor_light_level=0.0, neighbor_fault_flag=False,
+        )
+        self.assertIn(model.predict(x_empty_clear), (0, 1))
+        self.assertEqual(model.predict(x_empty_clear), 0)
+
+        # Rain/fog night + NO traffic + NO people -> DIM (1), never MEDIUM/BRIGHT
+        x_empty_fog = build_feature_vector(
+            lux=0.4, hour=23.0, weather_severity=0.90, vehicle_count_local=0,
+            pedestrian_nearby=False, approaching_traffic=0.0, neighbor_light_level=0.0, neighbor_fault_flag=False,
+        )
+        self.assertEqual(model.predict(x_empty_fog), 1)
+
+        # Dusk + pedestrian walking (no cars) -> MEDIUM (2) or BRIGHT (3)
+        x_ped_dusk = build_feature_vector(
+            lux=32.0, hour=18.2, weather_severity=0.0, vehicle_count_local=0,
+            pedestrian_nearby=True, approaching_traffic=0.0, neighbor_light_level=0.0, neighbor_fault_flag=False,
+        )
+        self.assertIn(model.predict(x_ped_dusk), (2, 3))
+
+        # Deep night + pedestrian walking (no cars) -> BRIGHT (3)
+        x_ped_night = build_feature_vector(
+            lux=0.8, hour=22.5, weather_severity=0.0, vehicle_count_local=0,
+            pedestrian_nearby=True, approaching_traffic=0.0, neighbor_light_level=0.0, neighbor_fault_flag=False,
+        )
+        self.assertEqual(model.predict(x_ped_night), 3)
+
     def test_evaluate_predictions_metrics(self) -> None:
         res = evaluate_predictions([0, 1, 2, 3, 0, 1], [0, 1, 2, 3, 0, 2])
         self.assertAlmostEqual(res["accuracy"], 5 / 6, places=3)

@@ -3,10 +3,15 @@
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-38bdf8?style=flat-square&logo=python&logoColor=white)
 ![Zero Hardware](https://img.shields.io/badge/Simulation-100%25%20Software-4ade80?style=flat-square)
 ![Dependencies](https://img.shields.io/badge/Dependencies-Pillow%20only-fbbf24?style=flat-square)
-![Tests](https://img.shields.io/badge/Unit%20Tests-9%20Passing-4ade80?style=flat-square)
+![Tests](https://img.shields.io/badge/Unit%20Tests-10%20Passing-4ade80?style=flat-square)
 ![License: MIT](https://img.shields.io/badge/License-MIT-a78bfa?style=flat-square)
+![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-38bdf8?style=flat-square)
 
 A complete, self-contained **100% software-simulated AI micro-project** for automatic street light detection, adaptive dimming control, and fault monitoring. No Arduino, ESP32, LDR module, or physical camera is required — every sensor, road scene, computer vision detector, neural network controller, benchmark, visualization, and interactive live dashboard runs purely in code.
+
+- **Empty street (no traffic & no people):** Lights stay **`OFF` (0%)** on clear nights, or **`DIM` (35%)** standby during rain, fog, approaching traffic, or neighboring pole faults.
+- **Pedestrians walking/running:** Lights boost to **`MEDIUM` (70%)** at dusk and **`BRIGHT` (100%)** at night (or in poor weather).
+- **Active vehicles:** Lights adjust to **`MEDIUM` (70%)** for light clear traffic and **`BRIGHT` (100%)** for dense/bad-weather traffic, with adjacent poles gently pre-warming to **`DIM` (35%)**.
 
 <p align="center">
   <img src="assets/demo_simulation.gif" alt="AI Automatic Street Light Detection Live Simulation" width="760" />
@@ -14,7 +19,7 @@ A complete, self-contained **100% software-simulated AI micro-project** for auto
   <em>Closed-loop software simulation sweeping from dusk through night, rain, fog, a live <code>BULB_OUT</code> fault on Pole 3 (with automatic neighbor boost), and dawn.</em>
 </p>
 
-> **Interactive Browser Simulator:** Open [`docs/index.html`](docs/index.html) directly in any browser (or enable GitHub Pages on `/docs`) to run the **exact exported Python MLP neural network weights** live in HTML5 Canvas — scrub time of day, switch weather, adjust traffic, toggle CV overlays, and click any street light pole to inject faults!
+> **Live Browser Simulator:** Test it immediately at **[rohithvamshidcse.github.io/Automatic-Street-light-detection-using-AI](https://rohithvamshidcse.github.io/Automatic-Street-light-detection-using-AI/)** (served from [`docs/index.html`](docs/index.html)) — runs the **exact exported Python MLP weights** in HTML5 Canvas with one-click **`Empty Street (OFF/DIM)`** and **`Person Walking (BRIGHT)`** presets, weather toggles, time scrubber, and click-to-break fault injection!
 
 ---
 
@@ -53,16 +58,16 @@ Trained on **6,000** noisy synthetic multi-sensor samples (stratified **60% trai
 | --- | --- |
 | Architecture | `9 → 24 → 16 → 4` (ReLU + Softmax, Adam) |
 | Total Parameters | **708** |
-| Majority-Class Baseline | 41.23% |
-| **Held-Out Test Accuracy** | **97.01%** (1,203 test samples) |
-| **Macro Precision / Recall / F1** | **96.09% / 96.67% / 96.37%** |
+| Majority-Class Baseline | 42.03% |
+| **Held-Out Test Accuracy** | **97.76%** (1,204 test samples) |
+| **Macro Precision / Recall / F1** | **97.09% / 97.09% / 97.07%** |
 
 | Class | Dim Power | Precision | Recall | F1-Score | Support |
 | --- | :---: | :---: | :---: | :---: | :---: |
-| `OFF` | 0% (0 W) | 97.47% | 96.25% | 96.86% | 240 |
-| `DIM` | 35% (42 W) | 92.50% | 96.10% | 94.27% | 77 |
-| `MEDIUM` | 70% (84 W) | 96.40% | 96.15% | 96.28% | 390 |
-| `BRIGHT` | 100% (120 W) | 97.99% | 98.19% | 98.09% | 496 |
+| `OFF` | 0% (0 W) | 97.23% | 98.32% | 97.77% | 357 |
+| `DIM` | 35% (42 W) | 100.00% | 95.57% | 97.73% | 203 |
+| `MEDIUM` | 70% (84 W) | 92.31% | 95.65% | 93.95% | 138 |
+| `BRIGHT` | 100% (120 W) | 98.81% | 98.81% | 98.81% | 506 |
 
 <p align="center">
   <img src="assets/chart_training_curves.png" alt="Training and Validation Loss/Accuracy Curves" width="49%" />
@@ -74,12 +79,12 @@ Corridor: **6 smart LED poles × 120 W** (120 m road), mixed weather (`fog` 04:3
 
 | Controller | Daily Energy | Annual Energy | Annual Cost (₹) | Annual CO₂ | Safety Coverage | AI Energy Savings |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: |
-| Always-ON (24/7 Naive) | 16.800 kWh | 6,132.0 kWh | ₹52,122 | 4,353.7 kg | 95.44% | **67.53% less** |
-| Fixed Timer (18:00–06:00) | 8.160 kWh | 2,978.4 kWh | ₹25,316 | 2,114.7 kg | 84.17% | **33.15% less** |
-| Rule-Based LDR Sensor | 8.400 kWh | 3,066.0 kWh | ₹26,061 | 2,176.9 kg | 85.28% | **35.06% less** |
-| **AI Adaptive (MLP + CV)** | **5.455 kWh** | **1,991.1 kWh** | **₹16,924** | **1,413.7 kg** | **95.44%** | **Best Overall** |
+| Always-ON (24/7 Naive) | 16.800 kWh | 6,132.0 kWh | ₹52,122 | 4,353.7 kg | 95.44% | **81.11% less** |
+| Fixed Timer (18:00–06:00) | 8.160 kWh | 2,978.4 kWh | ₹25,316 | 2,114.7 kg | 84.17% | **61.12% less** |
+| Rule-Based LDR Sensor | 8.400 kWh | 3,066.0 kWh | ₹26,061 | 2,176.9 kg | 85.28% | **62.23% less** |
+| **AI Adaptive (MLP + CV)** | **3.173 kWh** | **1,158.2 kWh** | **₹9,845** | **822.3 kg** | **95.35%** | **Best Overall** |
 
-*Assumptions: ₹8.50/kWh (~$0.10/kWh) tariff and 0.71 kg CO₂/kWh grid factor. Compared against a standard municipal Fixed Timer, the AI controller saves **₹8,392/year** and avoids **701.0 kg CO₂/year** on just a 6-pole stretch while lifting safety coverage by **+11.27 percentage points**.*
+*Assumptions: ₹8.50/kWh (~$0.10/kWh) tariff and 0.71 kg CO₂/kWh grid factor. Compared against a standard municipal Fixed Timer, the AI controller saves **₹15,471/year** and avoids **1,292.4 kg CO₂/year** on just a 6-pole stretch while lifting safety coverage by **+11.18 percentage points**.*
 
 <p align="center">
   <img src="assets/chart_energy_benchmark.png" alt="24-Hour Energy Benchmark" width="49%" />

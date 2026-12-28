@@ -44,25 +44,25 @@
     },
     "ai_mlp": {
       "controller": "ai_mlp",
-      "daily_kwh": 5.455,
-      "annual_kwh": 1991.1,
-      "annual_cost_inr": 16924.0,
-      "annual_cost_usd": 199.11,
-      "annual_co2_kg": 1413.7,
-      "safety_coverage_pct": 95.44,
-      "avg_power_w": 227.3
+      "daily_kwh": 3.173,
+      "annual_kwh": 1158.2,
+      "annual_cost_inr": 9845.0,
+      "annual_cost_usd": 115.82,
+      "annual_co2_kg": 822.3,
+      "safety_coverage_pct": 95.35,
+      "avg_power_w": 132.2
     }
   },
   "ai_savings": {
-    "vs_always_on_pct": 67.53,
-    "vs_always_on_annual_inr": 35198.0,
-    "vs_always_on_annual_co2_kg": 2940.0,
-    "vs_timer_pct": 33.15,
-    "vs_timer_annual_inr": 8392.0,
-    "vs_timer_annual_co2_kg": 701.0,
-    "vs_ldr_rule_pct": 35.06,
-    "vs_ldr_rule_annual_inr": 9137.0,
-    "vs_ldr_rule_annual_co2_kg": 763.2
+    "vs_always_on_pct": 81.11,
+    "vs_always_on_annual_inr": 42277.0,
+    "vs_always_on_annual_co2_kg": 3531.4,
+    "vs_timer_pct": 61.12,
+    "vs_timer_annual_inr": 15471.0,
+    "vs_timer_annual_co2_kg": 1292.4,
+    "vs_ldr_rule_pct": 62.23,
+    "vs_ldr_rule_annual_inr": 16216.0,
+    "vs_ldr_rule_annual_co2_kg": 1354.6
   },
   "cv_detection_benchmark": {
     "frames_tested": 10,
