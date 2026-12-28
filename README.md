@@ -143,8 +143,8 @@ ai-auto-streetlight-simulation/
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/rohithvamshidcse/ai-auto-streetlight-simulation.git
-cd ai-auto-streetlight-simulation
+git clone https://github.com/rohithvamshidcse/Automatic-Street-light-detection-using-AI.git
+cd Automatic-Street-light-detection-using-AI
 
 # 2. Install the single lightweight dependency
 pip install -r requirements.txt
